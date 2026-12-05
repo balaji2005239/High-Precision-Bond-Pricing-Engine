@@ -20,7 +20,7 @@ Write-up (800 words max): [`SUBMISSION.md`](SUBMISSION.md).
 | Tick replay | 2.9-3.5M ticks/s; one tick takes 3.7 us (p50) and 4.9 us (p99) |
 | Worst case (30-year monthly bonds) | 1.05M bonds/s, 368M discounted flows/s |
 | Memory | 551 MiB for 100k bonds; a hostile 100-year bond gets a typed `CapacityError` or is priced in slices |
-| Correctness | 359 tests pass with warnings as errors, 94% coverage, 11 invariants (I1-I11), byte-identical output |
+| Correctness | 403 tests pass with warnings as errors, 94% coverage, 11 invariants (I1-I11), byte-identical output |
 | Reproducible | `make run` in about 10 s; Docker image built and run from the lockfile |
 
 Measured on macOS arm64, one process, against QuantLib's Python API (not its C++ core). Full tables, environment and caveats: [Results](#results). How it works: [Architecture](#architecture-and-execution-flow). Why it is built this way: [Design decisions](#design-decisions-and-trade-offs).
@@ -39,7 +39,7 @@ comes from the committed `uv.lock`; `make run` installs no dev tools. Or with Do
 
 | Command | What it does |
 |---|---|
-| `make test` | 359 tests: unit, QuantLib parity, Hypothesis property tests, adversarial inputs |
+| `make test` | 403 tests: unit, QuantLib parity, Hypothesis property tests, adversarial inputs |
 | `make bench-ql` | same bonds through QuantLib and bondpx, 3 full runs: speed per stage (median, 95% CI, run-to-run spread) and price agreement, writes `bench/ql_comparison.json` |
 | `make bench` | 100k-bond throughput (median and 95% CI per stage), worst-case book, peak memory, 2M-tick replay under uniform/skewed/bursty streams with single-tick latency; writes `bench/results.json` with the environment |
 | `make ui` | web UI at http://127.0.0.1:8000 (bond form, risk numbers, price-yield chart, cash flows) and the API: `POST /price`, `POST /analyze`, `GET /health` |
@@ -106,7 +106,7 @@ INPUTS (JSON or CSV)
 | HTTP API + web UI (make ui): /price and /analyze, engines.scalar       |
 +------------------------------------------------------------------------+
 
-VERIFIED BY: 359 tests, 94% coverage | Hypothesis invariants I1-I11 |
+VERIFIED BY: 403 tests, 94% coverage | Hypothesis invariants I1-I11 |
              QuantLib parity | adversarial inputs | byte-identical output |
              Docker check
 ```
@@ -204,7 +204,7 @@ This compares QuantLib's per-bond Python API with a vectorised numpy batch engin
 
 | Check | Result |
 |---|---|
-| Test suite | 359 tests pass with warnings as errors; 94% line coverage; ruff and mypy clean |
+| Test suite | 403 tests pass with warnings as errors; 94% line coverage; ruff and mypy clean |
 | Invariants I1-I11 (mostly Hypothesis on random term sheets) | I1 dirty = clean + accrued; I2 price-yield round trip; I3 strictly decreasing and convex in yield; I4 accrued within bounds; I5 principal sums to face; I6 payment dates are business days; I7 unique yield or typed error; I8 par bond at par on coupon dates; I9 analytic risk equals finite differences; I10 byte-identical output across processes; I11 batch engine equals scalar engine. Where each lives: `tests/test_invariants.py` (I1-I4, I7-I10), `tests/test_schedule.py` (I5, I6), `tests/test_engines.py` (I11) |
 | Precision | 50 seeded bonds repriced in 60-digit `Decimal` arithmetic (`tests/test_high_precision.py`): float64 price within 8e-15 relative, yield recovered from the exact price within 9e-13 |
 | Parity | QuantLib on random bonds across day counts, frequencies and business-day rules; Excel PRICE/YIELD reference values |
@@ -238,7 +238,7 @@ ACT_ACT_ICMA, ACT_ACT_INDIA`. `quotes.json` maps bond id to `{"type": "yield|cle
 Prices, accrued and risk are per 100 of face outstanding (market convention); each result also has
 `settlement_amount` and `accrued_amount` in cash for the holding (price / 100 x `face` x outstanding fraction).
 Bad rows are rejected individually with a typed, field-named error; the rest of the book still prices. Files may be UTF-8 with or without BOM; `run` exits 1 if nothing priced and 2 on unreadable input or an unwritable `--out`.
-Day-count and business-day names are exact tokens (e.g. `ACT_ACT_ICMA`, `FOLLOWING`). `rfq.csv|json` holds `price,quantity` rows; `data/samples/rfq.csv` is synthetic (made by `scripts/gen_samples.py`). Without an RFQ file `run` prints a clearly labelled synthetic demo instead.
+Day-count, business-day and calendar names accept common market spellings, ignoring case, spaces, slashes and hyphens (`30/360` = `THIRTY_360_US`, `30E/360`, `ACT/365` = `ACT_365F`, `Actual/360`, `ACT/ACT ISMA` = `ACT_ACT_ICMA`, `Modified Following`, calendar `MUMBAI` or `INDIA` = `IN`). A bare `ACT/ACT` is refused as ambiguous (ISDA, ICMA or India), and anything else unknown is a typed, field-named rejection. `rfq.csv|json` holds `price,quantity` rows; `data/samples/rfq.csv` is synthetic (made by `scripts/gen_samples.py`). Without an RFQ file `run` prints a clearly labelled synthetic demo instead.
 
 **Discount basis.** The default is `scheduled` (a holiday-shifted payment does not move later periods' discount times). QuantLib prices on the actual payment date, so compare against it with `--basis payment`; the QuantLib agreement figures in `SUBMISSION.md` use that basis.
 

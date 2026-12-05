@@ -1,6 +1,7 @@
 """Validated input models. Any bad field becomes a typed ValidationError naming that field."""
 from __future__ import annotations
 
+import re
 from datetime import date
 from enum import StrEnum
 from typing import Any, Literal
@@ -17,6 +18,40 @@ from ..errors import ValidationError
 MIN_DATE, MAX_DATE = date(1900, 1, 1), date(2200, 12, 31)
 YIELD_RANGE = (-1.0, 10.0)  # -100% (exclusive) to 1000%, as decimals
 MAX_PRICE = 10_000.0  # per 100 face
+
+
+def _key(v: str) -> str:
+    """Case, spaces, slashes, hyphens and underscores do not matter: '30/360' == '30_360' == ' 30 / 360 '."""
+    return re.sub(r"[^A-Z0-9]", "", v.upper())
+
+
+# Market spellings of the supported conventions. Only unambiguous ones: a bare 'ACT/ACT' is rejected with a hint
+# (it could be ISDA, ICMA or India), because guessing would price silently on the wrong convention.
+_DAY_COUNT_ALIASES: dict[str, str] = {
+    **{_key(m.value): m.value for m in DayCount},
+    **dict.fromkeys(("30360", "30360US", "30U360", "30360BONDBASIS", "30360BB", "30360USA"), "THIRTY_360_US"),
+    **dict.fromkeys(("30E360", "30360E", "30360EU", "30360EUROPEAN", "30360ISMA"), "THIRTY_E_360"),
+    **dict.fromkeys(("ACTUAL360", "ACT360FIXED"), "ACT_360"),
+    **dict.fromkeys(("ACT365", "ACT365FIXED", "ACTUAL365", "ACTUAL365F", "ACTUAL365FIXED"), "ACT_365F"),
+    **dict.fromkeys(("ACTUALACTUALISDA", "ACTACTHISTORICAL"), "ACT_ACT_ISDA"),
+    **dict.fromkeys(("ACTACTISMA", "ACTUALACTUALICMA", "ACTUALACTUALISMA"), "ACT_ACT_ICMA"),
+    "ACTUALACTUALINDIA": "ACT_ACT_INDIA",
+}
+_BDC_ALIASES: dict[str, str] = {
+    **{_key(m.value): m.value for m in BDC},
+    "MODFOLLOWING": "MODIFIED_FOLLOWING",
+    "MODPRECEDING": "MODIFIED_PRECEDING",
+}
+_CALENDAR_ALIASES: dict[str, str] = {
+    **dict.fromkeys(("IN", "INDIA", "MUMBAI", "NSE", "BSE"), "IN"),
+    **dict.fromkeys(("WEEKENDS", "WEEKEND", "WEEKENDSONLY", "WEEKENDONLY"), "WEEKENDS"),
+    **dict.fromkeys(("NONE", "NULL", "NOHOLIDAYS"), "NONE"),
+}
+
+
+def _alias(v: Any, table: dict[str, str]) -> Any:
+    """Map a market spelling to the canonical name; anything unknown goes on to the strict validator unchanged."""
+    return table.get(_key(v), v) if isinstance(v, str) else v
 
 
 class StubType(StrEnum):
@@ -50,12 +85,25 @@ class TermSheet(BaseModel):
     stub: StubType = StubType.SHORT_FIRST
     amortization: tuple[AmortStep, ...] | None = None
 
+    @field_validator("day_count", mode="before")
+    @classmethod
+    def _day_count_spelling(cls, v: Any) -> Any:
+        if isinstance(v, str) and _key(v) in ("ACTACT", "ACTUALACTUAL"):
+            raise ValueError("day count 'ACT/ACT' is ambiguous: use ACT_ACT_ICMA, ACT_ACT_ISDA or ACT_ACT_INDIA")
+        return _alias(v, _DAY_COUNT_ALIASES)
+
+    @field_validator("bdc", "maturity_bdc", mode="before")
+    @classmethod
+    def _bdc_spelling(cls, v: Any) -> Any:
+        return _alias(v, _BDC_ALIASES)
+
     @field_validator("calendar")
     @classmethod
     def _calendar_known(cls, v: str) -> str:
-        if v.strip().upper() not in {"NONE", "WEEKENDS", "IN"}:
-            raise ValueError("calendar must be NONE, WEEKENDS or IN")
-        return v.strip().upper()
+        canon = _CALENDAR_ALIASES.get(_key(v))
+        if canon is None:
+            raise ValueError("calendar must be NONE, WEEKENDS or IN (aliases: INDIA, MUMBAI, NSE)")
+        return canon
 
     @model_validator(mode="after")
     def _dates_and_amortization(self) -> "TermSheet":
