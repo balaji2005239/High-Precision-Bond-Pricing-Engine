@@ -7,7 +7,7 @@ Also fits price elasticity of demand from RFQ data and replays market-data ticks
 incremental repricing. Same inputs always produce byte-identical outputs.
 
 **Yubi Engineering Campus Challenge, Problem 1: High-Precision Bond Pricing Engine.**
-Write-up (800 words max): [`SUBMISSION.md`](SUBMISSION.md). Questions and live-change guide: [`docs/DEFENSE.md`](docs/DEFENSE.md), [`docs/CHANGE_MAP.md`](docs/CHANGE_MAP.md).
+Write-up (800 words max): [`SUBMISSION.md`](SUBMISSION.md).
 
 ## Results at a glance
 
