@@ -51,3 +51,16 @@ def test_note_reaches_results_json_csv_and_console(tmp_path):
     res = {x["bond_id"]: x for x in json.loads((out / "results.json").read_text())["results"]}
     assert res["IN30"]["warnings"] and res["WK30"]["warnings"] == []
     assert "weekends only" in (out / "results.csv").read_text()
+
+
+def test_year_outside_2026_warns_and_prices_exactly_like_weekends():
+    """The fallback is the WEEKENDS calendar: same cash flows, same price, plus a warning."""
+    kw = dict(issue_date="2027-01-15", maturity="2029-01-15")
+    settle = date(2027, 2, 1)
+    r_in = price_bond(make_ts(calendar="IN", **kw), settle, Y)
+    r_wk = price_bond(make_ts(calendar="WEEKENDS", **kw), settle, Y)
+    (w,) = r_in.warnings
+    assert "verified for 2026 only" in w and "2027, 2028, 2029" in w
+    assert r_wk.warnings == ()
+    for f in ("clean", "dirty", "accrued", "ytm", "modified_duration", "dv01"):
+        assert getattr(r_in, f) == getattr(r_wk, f), f

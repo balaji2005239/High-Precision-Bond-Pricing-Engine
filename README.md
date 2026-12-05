@@ -20,7 +20,7 @@ Write-up (800 words max): [`SUBMISSION.md`](SUBMISSION.md).
 | Tick replay | 2.9-3.5M ticks/s; one tick takes 3.7 us (p50) and 4.9 us (p99) |
 | Worst case (30-year monthly bonds) | 1.05M bonds/s, 368M discounted flows/s |
 | Memory | 551 MiB for 100k bonds; a hostile 100-year bond gets a typed `CapacityError` or is priced in slices |
-| Correctness | 258 tests pass with warnings as errors, 94% coverage, 11 Hypothesis invariants, byte-identical output |
+| Correctness | 259 tests pass with warnings as errors, 94% coverage, 11 Hypothesis invariants, byte-identical output |
 | Reproducible | `make run` in about 10 s; Docker image built and run from the lockfile |
 
 Measured on macOS arm64, one process, against QuantLib's Python API (not its C++ core). Full tables, environment and caveats: [Results](#results). How it works: [Architecture](#architecture-and-execution-flow). Why it is built this way: [Design decisions](#design-decisions-and-trade-offs).
@@ -39,7 +39,7 @@ comes from the committed `uv.lock`; `make run` installs no dev tools. Or with Do
 
 | Command | What it does |
 |---|---|
-| `make test` | 258 tests: unit, QuantLib parity, Hypothesis property tests, adversarial inputs |
+| `make test` | 259 tests: unit, QuantLib parity, Hypothesis property tests, adversarial inputs |
 | `make bench-ql` | same bonds through QuantLib and bondpx, 3 full runs: speed per stage (median, 95% CI, run-to-run spread) and price agreement, writes `bench/ql_comparison.json` |
 | `make bench` | 100k-bond throughput (median and 95% CI per stage), worst-case book, peak memory, 2M-tick replay under uniform/skewed/bursty streams with single-tick latency; writes `bench/results.json` with the environment |
 | `make ui` | web UI at http://127.0.0.1:8000 (bond form, risk numbers, price-yield chart, cash flows) and the API: `POST /price`, `POST /analyze`, `GET /health` |
@@ -106,7 +106,7 @@ INPUTS (JSON or CSV)
 | HTTP API + web UI (make ui): /price and /analyze, engines.scalar       |
 +------------------------------------------------------------------------+
 
-VERIFIED BY: 258 tests, 94% coverage | Hypothesis invariants I1-I11 |
+VERIFIED BY: 259 tests, 94% coverage | Hypothesis invariants I1-I11 |
              QuantLib parity | adversarial inputs | byte-identical output |
              Docker check
 ```
@@ -204,7 +204,7 @@ This compares QuantLib's per-bond Python API with a vectorised numpy batch engin
 
 | Check | Result |
 |---|---|
-| Test suite | 258 tests pass with warnings as errors; 94% line coverage; ruff and mypy clean |
+| Test suite | 259 tests pass with warnings as errors; 94% line coverage; ruff and mypy clean |
 | Invariants (Hypothesis, random term sheets) | dirty = clean + accrued; price-yield round trip; strictly decreasing and convex in yield; unique yield or typed error; par bond at par on coupon dates; analytic risk equals finite differences; byte-identical output across processes; batch engine equals scalar engine |
 | Parity | QuantLib on random bonds across day counts, frequencies and business-day rules; Excel PRICE/YIELD reference values |
 | Adversarial inputs | NaN/inf, bad dates and encodings, negative face, price <= 0, hostile files and books: typed errors, never NaN or a traceback |
