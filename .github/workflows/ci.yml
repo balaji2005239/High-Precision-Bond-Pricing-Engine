@@ -1,0 +1,17 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    env:
+      HYPOTHESIS_PROFILE: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.8"
+      - run: uv sync --frozen --group dev --extra api
+      - run: uv run --frozen ruff check src tests
+      - run: uv run --frozen mypy src
+      - run: uv run --frozen pytest -W error --cov=bondpx
+      - run: uv run --frozen bondpx run --data data/samples

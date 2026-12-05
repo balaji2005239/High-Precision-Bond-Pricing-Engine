@@ -1,0 +1,154 @@
+{
+  "BOND00000": {
+    "type": "yield",
+    "value": 0.06654
+  },
+  "BOND00001": {
+    "type": "yield",
+    "value": 0.13642
+  },
+  "BOND00002": {
+    "type": "yield",
+    "value": 0.057
+  },
+  "BOND00003": {
+    "type": "yield",
+    "value": 0.11196
+  },
+  "BOND00004": {
+    "type": "yield",
+    "value": 0.05309
+  },
+  "BOND00005": {
+    "type": "yield",
+    "value": 0.06851
+  },
+  "BOND00006": {
+    "type": "yield",
+    "value": 0.13992
+  },
+  "BOND00007": {
+    "type": "yield",
+    "value": 0.06489
+  },
+  "BOND00008": {
+    "type": "yield",
+    "value": 0.10598
+  },
+  "BOND00009": {
+    "type": "yield",
+    "value": 0.08862
+  },
+  "BOND00010": {
+    "type": "yield",
+    "value": 0.08805
+  },
+  "BOND00011": {
+    "type": "yield",
+    "value": 0.09202
+  },
+  "BOND00012": {
+    "type": "yield",
+    "value": 0.06326
+  },
+  "BOND00013": {
+    "type": "yield",
+    "value": 0.1239
+  },
+  "BOND00014": {
+    "type": "yield",
+    "value": 0.05351
+  },
+  "BOND00015": {
+    "type": "yield",
+    "value": 0.06725
+  },
+  "BOND00016": {
+    "type": "yield",
+    "value": 0.0469
+  },
+  "BOND00017": {
+    "type": "yield",
+    "value": 0.07034
+  },
+  "BOND00018": {
+    "type": "yield",
+    "value": 0.08373
+  },
+  "BOND00019": {
+    "type": "yield",
+    "value": 0.1307
+  },
+  "BOND00020": {
+    "type": "yield",
+    "value": 0.08101
+  },
+  "BOND00021": {
+    "type": "yield",
+    "value": 0.0558
+  },
+  "BOND00022": {
+    "type": "yield",
+    "value": 0.06954
+  },
+  "BOND00023": {
+    "type": "yield",
+    "value": 0.1392
+  },
+  "BOND00024": {
+    "type": "yield",
+    "value": 0.05099
+  },
+  "BOND00025": {
+    "type": "yield",
+    "value": 0.10392
+  },
+  "BOND00026": {
+    "type": "yield",
+    "value": 0.08083
+  },
+  "BOND00027": {
+    "type": "yield",
+    "value": 0.10778
+  },
+  "BOND00028": {
+    "type": "yield",
+    "value": 0.07715
+  },
+  "BOND00029": {
+    "type": "yield",
+    "value": 0.11067
+  },
+  "EOM-30360-MONTHEND": {
+    "type": "clean_price",
+    "value": 98.75
+  },
+  "AMORTISING-25PCT": {
+    "type": "yield",
+    "value": 0.079
+  },
+  "EX-COUPON-15D": {
+    "type": "dirty_price",
+    "value": 101.4
+  },
+  "IN-CAL-XMAS-ROLL": {
+    "type": "yield",
+    "value": 0.0712
+  },
+  "SHORT-STUB-ICMA-MONTHLY": {
+    "type": "z_spread",
+    "value": 0.015
+  },
+  "LONG-FIRST-STUB": {
+    "type": "yield",
+    "value": 0.0745
+  },
+  "MATURITY-PRECEDING": {
+    "type": "yield",
+    "value": 0.0815
+  },
+  "BAD-MATURITY-BEFORE-ISSUE": {
+    "type": "yield",
+    "value": 0.05
+  }
+}

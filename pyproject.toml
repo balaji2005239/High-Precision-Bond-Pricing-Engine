@@ -1,0 +1,62 @@
+[project]
+name = "bondpx"
+version = "1.0.0"
+description = "BondPX: deterministic, high-throughput bond pricing engine"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy==2.5.5",
+    "pydantic==2.14.4",
+    "typer==0.29.3",
+    "rich==14.3.4",
+]
+
+[project.optional-dependencies]
+api = ["fastapi==0.165.1", "uvicorn==0.55.0"]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "hypothesis==6.170.28",
+    "QuantLib==1.44",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    "httpx==0.29.0",
+]
+
+[project.scripts]
+bondpx = "bondpx.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bondpx"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+# Starlette's TestClient warns that httpx is deprecated in favour of httpx2. That is third-party test
+# tooling, not bondpx code; every other warning is an error.
+filterwarnings = [
+    "error",
+    "ignore:.*httpx.*:starlette.exceptions.StarletteDeprecationWarning",
+]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "data", "tests", "README.md"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = false
+ignore_missing_imports = true
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B008", "B904", "E501", "E701", "E702", "E731", "B905", "UP007", "UP037"]

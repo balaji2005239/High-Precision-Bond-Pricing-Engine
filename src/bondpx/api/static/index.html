@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bondpx - bond pricing</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#14181f;--muted:#5b6574;--line:#dfe3ea;--accent:#1f5fd1;--accent-ink:#fff;--bad:#b3261e;--badbg:#fdecea;--ok:#146c43;--grid:#e6e9ee;--curve:#1f5fd1;--mark:#d9480f}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1319;--panel:#171c24;--ink:#e8ecf2;--muted:#9aa5b5;--line:#2a3140;--accent:#6ea0ff;--accent-ink:#0b1220;--bad:#ff8a80;--badbg:#3a1a18;--ok:#6fd3a0;--grid:#242b38;--curve:#6ea0ff;--mark:#ffa066}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 24px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;letter-spacing:.2px}
+header span{color:var(--muted);font-size:13px}
+main{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:18px;padding:18px 24px;max-width:1280px;margin:0 auto}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+h2{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:600}
+label{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--ink)}
+.check input{width:auto}
+button.primary{margin-top:16px;width:100%;padding:10px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+button.primary:disabled{opacity:.6;cursor:progress}
+details{margin-top:12px}summary{cursor:pointer;color:var(--muted);font-size:13px}
+textarea{min-height:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--bg)}
+.card .k{font-size:12px;color:var(--muted)}
+.card .v{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:2px}
+.card.big .v{font-size:24px}
+.err{background:var(--badbg);color:var(--bad);border:1px solid var(--bad);border-radius:8px;padding:10px 12px;margin-bottom:12px;white-space:pre-wrap}
+.hint{color:var(--muted);font-size:13px}
+#chart{width:100%;height:auto;display:block;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+.scroll{max-height:300px;overflow:auto}
+.stack>section+section{margin-top:18px}
+footer{max-width:1280px;margin:0 auto;padding:4px 24px 24px;color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<header><h1>bondpx</h1><span>Deterministic bond pricing: day counts, schedules, yield solving, risk.</span></header>
+<main>
+<section aria-label="Inputs">
+  <h2>Bond &amp; quote</h2>
+  <label for="preset">Example</label>
+  <select id="preset"></select>
+  <div class="row">
+    <div><label for="issue">Issue date</label><input id="issue" type="date"></div>
+    <div><label for="maturity">Maturity</label><input id="maturity" type="date"></div>
+  </div>
+  <div class="row">
+    <div><label for="coupon">Coupon % p.a.</label><input id="coupon" type="number" step="any" min="0" max="100"></div>
+    <div><label for="freq">Payments / year</label>
+      <select id="freq"><option>1</option><option>2</option><option>4</option><option>12</option></select></div>
+  </div>
+  <div class="row">
+    <div><label for="dc">Day count</label><select id="dc"></select></div>
+    <div><label for="cal">Calendar</label>
+      <select id="cal"><option>NONE</option><option>WEEKENDS</option><option>IN</option></select></div>
+  </div>
+  <div class="row">
+    <div><label for="bdc">Business-day rule</label><select id="bdc"></select></div>
+    <div><label for="face">Face value</label><input id="face" type="number" step="any" min="0"></div>
+  </div>
+  <div class="row">
+    <div><label for="rdd" title="Days before each payment on which the holder of record is fixed; a trade settling after it is ex-coupon">Record date (days prior)</label>
+      <input id="rdd" type="number" min="1" max="31" step="1" placeholder="off (SEBI: 15)"></div>
+    <div style="align-self:end"><label class="check"><input id="eom" type="checkbox"> End-of-month rule</label></div>
+  </div>
+  <details><summary>Amortisation (optional JSON)</summary>
+    <textarea id="amort" spellcheck="false" placeholder='[{"date":"2028-03-15","fraction":0.25}]'></textarea></details>
+  <h2 style="margin-top:18px">Quote</h2>
+  <div class="row">
+    <div><label for="settle">Settlement</label><input id="settle" type="date"></div>
+    <div><label for="qtype">Quote type</label>
+      <select id="qtype"><option value="yield">Yield %</option><option value="clean_price">Clean price</option><option value="dirty_price">Dirty price</option></select></div>
+  </div>
+  <label for="qval" id="qlabel">Yield %</label>
+  <input id="qval" type="number" step="any">
+  <button class="primary" id="go">Price it</button>
+  <p class="hint" id="status" role="status"></p>
+</section>
+
+<div class="stack">
+  <section aria-label="Results">
+    <h2>Result</h2>
+    <div id="error" class="err" role="alert" hidden></div>
+    <div id="cards" class="cards"></div>
+    <p class="hint" id="empty">Fill in a bond and press "Price it". Prices are per 100 of the face outstanding at settlement.</p>
+  </section>
+  <section aria-label="Price-yield curve">
+    <h2>Price vs yield</h2>
+    <svg id="chart" viewBox="0 0 640 300" role="img" aria-label="Clean price against yield"></svg>
+    <p class="hint">Hover the curve to read a point. The orange marker is the solved yield.</p>
+  </section>
+  <section aria-label="Cash flows">
+    <h2>Remaining cash flows</h2>
+    <div class="scroll"><table id="cf"><thead><tr><th>Pay date</th><th>Amount</th><th>Discount periods</th><th>Present value</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</div>
+</main>
+<footer>Amounts and prices are per 100 outstanding. Every response is deterministic: the same inputs always give the same numbers.</footer>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const DAYCOUNTS = ["ACT_ACT_ICMA","ACT_ACT_ISDA","ACT_ACT_INDIA","THIRTY_360_US","THIRTY_E_360","ACT_360","ACT_365F"];
+const BDCS = ["FOLLOWING","MODIFIED_FOLLOWING","PRECEDING","MODIFIED_PRECEDING","UNADJUSTED"];
+let PRESETS = [];
+
+for (const d of DAYCOUNTS) $("dc").add(new Option(d, d));
+for (const b of BDCS) $("bdc").add(new Option(b, b));
+
+function load(p) {
+  $("issue").value = p.issue; $("maturity").value = p.maturity; $("coupon").value = p.coupon;
+  $("freq").value = String(p.freq); $("dc").value = p.dc; $("cal").value = p.cal; $("bdc").value = p.bdc;
+  $("face").value = p.face; $("eom").checked = !!p.eom; $("rdd").value = p.rdd || ""; $("amort").value = p.amort || "";
+  $("settle").value = p.settle; $("qtype").value = p.qtype; $("qval").value = p.qval; qlabel();
+}
+function qlabel() { $("qlabel").textContent = {yield:"Yield %", clean_price:"Clean price", dirty_price:"Dirty price"}[$("qtype").value]; }
+$("qtype").addEventListener("change", qlabel);
+$("preset").addEventListener("change", () => { load(PRESETS[+$("preset").value]); run(); });
+
+function buildRequest() {
+  const num = (id, name) => {
+    const v = parseFloat($(id).value);
+    if (!Number.isFinite(v)) throw new Error(name + " must be a number");
+    return v;
+  };
+  const ts = {
+    id: "UI", face: num("face", "Face value"), issue_date: $("issue").value, maturity: $("maturity").value,
+    coupon_rate: num("coupon", "Coupon") / 100, frequency: +$("freq").value, day_count: $("dc").value,
+    calendar: $("cal").value, bdc: $("bdc").value, eom: $("eom").checked,
+  };
+  const rdd = $("rdd").value.trim();
+  if (rdd) {
+    const d = Number(rdd);
+    if (!Number.isInteger(d) || d < 1 || d > 31) throw new Error("Record date must be a whole number of days, 1 to 31");
+    ts.record_date_days = d;
+  }
+  const am = $("amort").value.trim();
+  if (am) { try { ts.amortization = JSON.parse(am); } catch (e) { throw new Error("Amortisation is not valid JSON"); } }
+  const qt = $("qtype").value, qv = num("qval", "Quote");
+  const quote = {type: qt, value: qt === "yield" ? qv / 100 : qv};
+  if (!$("settle").value) throw new Error("Settlement date is required");
+  return {termsheet: ts, quote, settlement: $("settle").value};
+}
+
+const fmt = (x, d = 4) => Number.isFinite(x) ? x.toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d}) : "-";
+function clearResults() { $("cards").replaceChildren(); $("cf").tBodies[0].replaceChildren(); $("chart").replaceChildren(); $("empty").hidden = false; }
+function showError(msg) { const e = $("error"); e.hidden = !msg; e.textContent = msg || ""; if (msg) clearResults(); }  // never leave stale numbers beside an error
+
+function card(k, v, big) {
+  const d = document.createElement("div"); d.className = "card" + (big ? " big" : "");
+  const a = document.createElement("div"); a.className = "k"; a.textContent = k;
+  const b = document.createElement("div"); b.className = "v"; b.textContent = v;
+  d.append(a, b); return d;
+}
+
+function renderResult(r) {
+  const c = $("cards"); c.replaceChildren(
+    card("Clean price", fmt(r.clean), true), card("Dirty price", fmt(r.dirty), true),
+    card("Accrued interest", fmt(r.accrued)), card("Yield to maturity", fmt(r.ytm * 100, 4) + " %", true),
+    card("Modified duration", fmt(r.modified_duration, 3) + " y"), card("Macaulay duration", fmt(r.macaulay_duration, 3) + " y"),
+    card("Convexity", fmt(r.convexity, 2)), card("DV01 (per 1 bp)", fmt(r.dv01, 5)),
+    card("Yield elasticity", fmt(r.yield_elasticity, 3)),
+  );
+  if (r.face !== 100 || r.outstanding_pct !== 100) {  // prices are per 100 outstanding; show the cash too
+    c.append(card("Settlement amount", fmt(r.settlement_amount, 2)), card("Accrued amount", fmt(r.accrued_amount, 2)));
+  }
+  $("empty").hidden = true;
+}
+
+function renderFlows(rows) {
+  const tb = $("cf").tBodies[0]; tb.replaceChildren();
+  for (const r of rows) {
+    const tr = tb.insertRow();
+    [r.date, fmt(r.amount, 4), fmt(r.exponent, 4), fmt(r.pv, 4)].forEach((t) => { tr.insertCell().textContent = t; });
+  }
+}
+
+function renderChart(curve, ytm, clean) {
+  const svg = $("chart"), W = 640, H = 300, L = 58, R = 16, T = 14, B = 38;
+  const xs = curve.yields, ys = curve.clean;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  let y0 = Math.min(...ys), y1 = Math.max(...ys); const pad = (y1 - y0) * 0.06 || 1; y0 -= pad; y1 += pad;
+  const X = (x) => L + (x - x0) / (x1 - x0) * (W - L - R), Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  const ns = "http://www.w3.org/2000/svg", css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n);
+  const el = (n, a, txt) => { const e = document.createElementNS(ns, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
+  svg.replaceChildren();
+  for (let i = 0; i <= 4; i++) {
+    const v = y0 + (y1 - y0) * i / 4, y = Y(v);
+    svg.append(el("line", {x1: L, x2: W - R, y1: y, y2: y, stroke: css("--grid")}), el("text", {x: L - 8, y: y + 4, "text-anchor": "end", "font-size": 11, fill: css("--muted")}, fmt(v, 1)));
+    const xv = x0 + (x1 - x0) * i / 4, x = X(xv);
+    svg.append(el("text", {x, y: H - 16, "text-anchor": "middle", "font-size": 11, fill: css("--muted")}, fmt(xv * 100, 1) + "%"));
+  }
+  svg.append(el("text", {x: W / 2, y: H - 2, "text-anchor": "middle", "font-size": 11, fill: css("--muted")}, "Yield"));
+  svg.append(el("path", {d: xs.map((x, i) => (i ? "L" : "M") + X(x).toFixed(1) + " " + Y(ys[i]).toFixed(1)).join(" "), fill: "none", stroke: css("--curve"), "stroke-width": 2.2}));
+  svg.append(el("circle", {cx: X(ytm), cy: Y(clean), r: 5.5, fill: css("--mark")}));
+  const tip = el("text", {x: 0, y: 0, "font-size": 12, fill: css("--ink"), visibility: "hidden"});
+  const dot = el("circle", {r: 3.5, fill: css("--curve"), visibility: "hidden"});
+  svg.append(dot, tip);
+  svg.onmousemove = (ev) => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
+    let best = 0, bd = Infinity; xs.forEach((x, i) => { const d = Math.abs(X(x) - px); if (d < bd) { bd = d; best = i; } });
+    dot.setAttribute("cx", X(xs[best])); dot.setAttribute("cy", Y(ys[best])); dot.setAttribute("visibility", "visible");
+    const left = X(xs[best]) > W / 2;
+    tip.textContent = "yield " + fmt(xs[best] * 100, 2) + "%  clean " + fmt(ys[best], 3);
+    tip.setAttribute("x", X(xs[best]) + (left ? -8 : 8)); tip.setAttribute("y", Math.max(Y(ys[best]) - 10, T + 12));
+    tip.setAttribute("text-anchor", left ? "end" : "start"); tip.setAttribute("visibility", "visible");
+  };
+  svg.onmouseleave = () => { dot.setAttribute("visibility", "hidden"); tip.setAttribute("visibility", "hidden"); };
+}
+
+async function run() {
+  showError("");
+  let body;
+  try { body = buildRequest(); } catch (e) { showError(e.message); return; }
+  $("go").disabled = true; $("status").textContent = "Pricing...";
+  try {
+    const resp = await fetch("/analyze", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const data = await resp.json();
+    if (!resp.ok) {
+      const d = data.detail;
+      const msg = Array.isArray(d) ? d.map((x) => (x.loc || []).join(".") + ": " + x.msg).join("\n") : (d && d.error ? d.error + ": " + d.message : JSON.stringify(d));
+      showError(msg); $("status").textContent = ""; return;
+    }
+    renderResult(data.result); renderFlows(data.cashflows); renderChart(data.curve, data.result.ytm, data.result.clean);
+    const warns = (data.result && data.result.warnings) || [];
+    $("status").textContent = warns.length ? "Done. Note: " + warns.join(" ") : "Done.";
+  } catch (e) { showError("Could not reach the server: " + e.message); $("status").textContent = ""; }
+  finally { $("go").disabled = false; }
+}
+$("go").addEventListener("click", run);
+document.querySelectorAll("input,select,textarea").forEach((e) => e.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && e.tagName !== "TEXTAREA") { ev.preventDefault(); run(); } }));
+fetch("/presets").then((r) => r.json()).then((p) => {
+  PRESETS = p; PRESETS.forEach((x, i) => $("preset").add(new Option(x.name, String(i))));
+  load(PRESETS[0]); run();
+}).catch((e) => showError("Could not load examples: " + e.message));
+</script>
+</body>
+</html>

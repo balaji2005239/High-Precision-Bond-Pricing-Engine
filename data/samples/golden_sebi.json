@@ -1,0 +1,17 @@
+{
+  "source": "SEBI circular dated 29 Oct 2013, Annexure A (Company XYZ Limited), as clarified by SEBI's Nov 2016 circular: a postponed payment never shifts later accruals",
+  "termsheet": {
+    "id": "SEBI-XYZ", "face": 1000000, "issue_date": "2013-11-13", "maturity": "2018-11-13",
+    "coupon_rate": 0.0895, "frequency": 1, "day_count": "ACT_ACT_INDIA",
+    "calendar": "WEEKENDS", "bdc": "FOLLOWING", "maturity_bdc": "PRECEDING"
+  },
+  "expected_rows": [
+    {"pay_date": "2014-11-13", "days": 365, "coupon": 89500.00},
+    {"pay_date": "2015-11-13", "days": 365, "coupon": 89500.00},
+    {"pay_date": "2016-11-14", "days": 366, "coupon": 89500.00,
+     "note": "13 Nov 2016 is a Sunday: paid Monday 14 Nov; period contains 29 Feb 2016 so it is reckoned over 366 days (full-year coupon)"},
+    {"pay_date": "2017-11-13", "days": 365, "coupon": 89500.00},
+    {"pay_date": "2018-11-13", "days": 365, "coupon": 89500.00, "principal": 1000000.00}
+  ],
+  "excluded_row": "The circular's 2013 table shows 89,745.00 (367 days) and 89,255.00 (364 days) for the 3rd and 4th coupons: that table accrues through the postponed payment date, which SEBI's later clarification replaced. It is not reproduced."
+}
