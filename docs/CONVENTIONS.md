@@ -40,7 +40,7 @@ a holiday the same rule applies to every later step. (A direct count was a real 
 **ACT/ACT ICMA with rolled payment dates (`payment` basis).** A date is placed by its position on the bond's
 own schedule (period k ends at position k+1); a payment rolled past a period end is measured inside the next
 actual period, not a notional period built by month arithmetic, which drifts after a clamped date
-(29 Feb + 1 month = 29 Mar, but the next coupon is 30 Mar). independent review.
+(29 Feb + 1 month = 29 Mar, but the next coupon is 30 Mar), found by an independent review.
 
 **Differences from QuantLib that remain (each verified, none excluded blindly).**
 * ICMA first-stub quasi-coupon date: we use the date the bond would have paid on, anchored on the maturity day

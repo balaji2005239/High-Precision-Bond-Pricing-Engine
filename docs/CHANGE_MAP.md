@@ -58,7 +58,7 @@ Verified in a scratch copy on 2026-12-05.
 4. Optional speed: `src/bondpx/core/vcompile.py` `_yf_vec`: the same serial on numpy arrays
    (`_civil_from_days` gives y, m, d).
 
-Result: 208 tests green (one new parity case appears from the parametrisation). Without step 4 the vector
+Result: 258 tests green at the time of writing (one new parity case appears from the parametrisation). Without step 4 the vector
 compiler sends all 1,413 test bonds to the scalar compiler (correct, slower); with it 1,409 take the fast path,
 zero mismatches. Point to make: the fallback design means a new convention is never wrong, only slower,
 until its vector version exists.

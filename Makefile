@@ -8,8 +8,8 @@ UV ?= uv
 sync:
 	$(UV) sync --frozen --group dev --extra api
 
-run: sync
-	$(UV) run --frozen bondpx run --data $(DATA) --settlement $(SETTLEMENT)
+run:
+	$(UV) run --frozen --no-dev --extra api bondpx run --data $(DATA) --settlement $(SETTLEMENT)
 
 test: sync
 	$(UV) run --frozen pytest

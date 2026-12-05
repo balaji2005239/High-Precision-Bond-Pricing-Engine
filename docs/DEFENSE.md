@@ -1,6 +1,6 @@
 # Defense sheet: likely questions and straight answers
 
-Numbers are from `bench/*.json` (aarch64 Linux VM, Python 3.12, one process) and the test suite (250 tests,
+Numbers are from `bench/*.json` (aarch64 Linux VM, Python 3.12, one process) and the test suite (258 tests,
 94% line coverage). Where something is a choice or a limit, the answer says so; say the same in the room.
 
 ## A. The 60-second pitch
@@ -79,6 +79,8 @@ coupon dates; analytic duration/convexity vs finite differences; byte-identical 
 = scalar. (2) QuantLib parity on 400 random bonds per run (3,000 checked once), plus 9,980 of 10,000 in the benchmark. (3) Excel reference
 values, SEBI golden file, edge cases, adversarial inputs.
 
+**Q. On which basis do you match QuantLib?** The `payment` basis (QuantLib discounts at the actual payment date); the benchmark and the 9,980/10,000 figure use it. The default `scheduled` basis differs from QuantLib by up to about 0.04 per 100 on holiday-shifted bonds on purpose (SEBI: a shifted payment does not move later periods). Run `--basis payment` to compare.
+
 **Q. Disagreements with QuantLib?** 20 of 10,000 benchmark bonds, all one-period ACT/ACT ICMA bonds where
 QuantLib's schedule-based counter ignores the reference period its own coupon reports; QuantLib's plain ISMA
 formula with that period gives our number. 204 more generated bonds were skipped because QuantLib itself cannot
@@ -93,7 +95,7 @@ accrued days" (56) not a direct count (57), because 30/360 is not additive. Fixe
 deleted, and every remaining exclusion re-checked; that re-check found a second, smaller ICMA bug. Lesson:
 an exclusion is a claim and needs evidence.
 
-**Q. What bugs did the process find?** Logged in `SUBMISSION.md` section 8 (the full list is in my notes): overflow near the compounding limit, silent
+**Q. What bugs did the process find?** Two are in `SUBMISSION.md` section 8; more: overflow near the compounding limit, silent
 wrong yield on solver stall, slow Newton, ICMA reference-period error, accrued after early payment, loaders
 crashing on bad CSV amortisation JSON or a non-object entry, a second ex-coupon payment ignored when a long
 record window spans two periods (found against QuantLib), a StopIteration when settling between a weekend
@@ -103,13 +105,13 @@ maturity and its rolled payment date (found by the property test of the vector c
 QuantLib, invariants on random inputs, and the circular. The audit log lists where the AI was wrong and how it
 was caught.
 
-**Q. Coverage?** 94% lines, 250 tests, warnings are errors in CI, mypy and ruff clean. Weakest: parts of `cli.py`
+**Q. Coverage?** 94% lines, 258 tests, warnings are errors in CI, mypy and ruff clean. Weakest: parts of `cli.py`
 (error branches) and `vcompile.py` fallbacks.
 
 ## E. Performance
 **Q. Numbers?** Medians of repeated trials with a seeded bootstrap 95% CI (`bench/stats.py`). 100k bonds:
 compile 0.62 s, price from yield 4.3M bonds/s, yield from price 227k bonds/s. Worst-case book
-(20k 30-year monthly bonds, 350 flows each): about 715k bonds/s, i.e. about 250M discounted flows per second.
+(20k 30-year monthly bonds, 350 flows each): about 930k bonds/s, i.e. about 325M discounted flows per second.
 Against QuantLib's Python API on the same 10,000 bonds, three full runs: setup 1.4x faster, pricing 10-13x,
 yield solving 4.7-5.9x, end to end 1.7x.
 
@@ -149,13 +151,12 @@ while demand is noisy; the data-generating process itself allows R2 = 0.05 (`exp
 slope: -1.81 versus a true -1.80, 95% CI [-2.50, -1.13], and tests show the CI covers the truth about 95% of
 the time and narrows like 1/sqrt(n).
 
-**Q. Is it real data?** No. Synthetic, seeded; prices come from the pricing engine. Nothing is claimed about
-real markets; real RFQs would need endogeneity handling (price and demand are set together).
+**Q. Is it real data?** The shipped `data/samples/rfq.csv` is synthetic and seeded; prices come from the pricing engine. `bondpx run` fits any `rfq.csv|json` (price, quantity) in the data folder, and labels its fallback demo as synthetic. Nothing is claimed about real markets; real RFQs would need endogeneity handling (price and demand are set together).
 
 **Q. Tick replay?** Only the bonds that ticked are repriced, from pre-compiled arrays. Three workloads
 (`tick_stream`): uniform; skewed (Zipf: the top 1% of bonds take most ticks, so a batch repeats the same bond
 many times); bursty (quiet batches of 1-20 ticks with bursts of 5k-20k). Throughput 2.5-3.1M ticks/s. A lone
-tick: 4.1 us p50, 5.5 us p99, about 12 us p99.9. A burst of 5k-20k ticks: about 3.9 ms p50, 6 ms p99.
+tick: 4.1 us p50, 5.5 us p99, about 12 us p99.9. A burst of 5k-20k ticks: about 3.7 ms p50, 5.9 ms p99.
 
 **Q. Did your earlier replay numbers hold up?** No, and say so. I used to report "1.3 us per tick": that was a
 batch of 1,000 divided by 1,000, i.e. amortised throughput, not latency. Measured properly a single tick took
@@ -187,6 +188,9 @@ rehearsed end to end: a bimonthly frequency (3 one-line edits, 278/278 QuantLib 
 vector branch). Never widen a tolerance to make a failing test pass.
 
 ## H. Hard questions, short answers
+* **Concurrency, threads, the GIL?** Pricing is pure functions over immutable arrays: no shared mutable state, no locks. numpy releases the GIL inside array kernels but the engine is one process; scaling out is sharding bonds across processes (results are order-independent per bond). Replay is single-writer; duplicate bond indices in a batch are explicit last-write-wins.
+* **Big-O?** Compile O(N x flows) once; price from yield O(N x W) with W the padded width (length buckets keep W near each bond's own length); yield solve O(N x W x iterations) with a bisection bracket guaranteeing convergence; one replayed tick O(flows of that bond). Replay memory is the compiled arrays, O(N x W).
+* **Where are I5 and I6?** They are the schedule invariants in `tests/test_schedule.py`: I5 principal repayments sum to face, I6 payment dates are business days unless the rule is UNADJUSTED. SUBMISSION.md lists only the pricing invariants (I1-I4, I7-I11) to stay within the word cap.
 * **What is the weakest part?** 2026-only holiday data (flagged on every affected result, but still missing), and the QuantLib speed comparison being Python API vs
   numpy rather than like for like.
 * **What would you do with another week?** Process the book in slices for 1M bonds; a Rust or numba kernel for the

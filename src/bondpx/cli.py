@@ -1,4 +1,4 @@
-"""Command line: ``bondpx run``, ``price``, ``elasticity``, ``bench``, ``serve``."""
+"""Command line: ``bondpx run``, ``price``, ``bench``, ``bench-ql``, ``serve``."""
 from __future__ import annotations
 
 import csv
@@ -13,7 +13,7 @@ from rich.table import Table
 
 from .elasticity import estimate_elasticity
 from .errors import BondPXError
-from .service import load_curve, load_quotes, load_termsheets, price_portfolio
+from .service import load_curve, load_quotes, load_rfq, load_termsheets, price_portfolio
 
 app = typer.Typer(add_completion=False, no_args_is_help=True, help="bondpx - deterministic bond pricing engine")
 console = Console(width=max(Console().width, 125))
@@ -83,15 +83,19 @@ def run(
     dt = time.perf_counter() - t0
     errors = [*bad_rows, *res.errors]
 
-    out.mkdir(parents=True, exist_ok=True)
     rows = [r.as_dict() for r in res.results]
-    (out / "results.json").write_text(json.dumps({"settlement": sd.isoformat(), "results": rows,
-                                                   "errors": [{"id": i, "error": e} for i, e in errors]}, indent=2) + "\n")
-    if rows:
-        with (out / "results.csv").open("w", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=list(rows[0]))
-            w.writeheader()
-            w.writerows({**r, "warnings": "; ".join(r["warnings"])} for r in rows)
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "results.json").write_text(json.dumps({"settlement": sd.isoformat(), "results": rows,
+                                                       "errors": [{"id": i, "error": e} for i, e in errors]}, indent=2) + "\n")
+        if rows:
+            with (out / "results.csv").open("w", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+                w.writeheader()
+                w.writerows({**r, "warnings": "; ".join(r["warnings"])} for r in rows)
+    except OSError as exc:
+        console.print(f"[red]cannot write results to {out}:[/red] {exc}")
+        raise typer.Exit(2)
 
     tbl = Table(title=f"Priced {len(rows)} bonds on {sd} in {dt*1000:.1f} ms ({len(errors)} rejected)")
     for col in ("bond", "clean", "accrued", "ytm %", "mod dur", "convexity", "dv01", "elast", "z-spr bp"):
@@ -109,22 +113,37 @@ def run(
         console.print(f"[yellow]rejected[/yellow] {i}: {e}")
 
 
-    from .elasticity import engine_rfq, expected_r_squared
-    from .models import parse_termsheet as _parse
+    rfq_path = _find(data, "rfq")
+    try:
+        if rfq_path is not None:
+            prices, qtys = load_rfq(rfq_path)
+            fit = estimate_elasticity(prices, qtys)
+            console.print(f"[bold]Demand elasticity[/bold] ({len(prices)} RFQs from {rfq_path.name}): {fit.elasticity:.3f} "
+                          f"95% CI [{fit.ci95[0]:.3f}, {fit.ci95[1]:.3f}], {'elastic' if fit.is_elastic else 'inelastic'}; "
+                          f"a 1% price cut changes revenue by {fit.revenue_change_pct(-1):+.2f}%; R2={fit.r_squared:.2f}")
+        else:
+            from .elasticity import engine_rfq, expected_r_squared
+            from .models import parse_termsheet as _parse
 
-    demo = _parse({"id": "RFQ-DEMO", "issue_date": "2023-06-15", "maturity": "2033-06-15", "coupon_rate": 0.0725,
-                   "frequency": 2, "day_count": "ACT_ACT_ICMA", "calendar": "WEEKENDS"})
-    p, q, lsd = engine_rfq(demo, date(2026, 12, 7), seed=2026, n=500, true_elasticity=-1.8)
-    fit = estimate_elasticity(p, q)
-    console.print(f"[bold]Demand elasticity[/bold] (synthetic RFQs priced by the engine, true -1.80): {fit.elasticity:.3f} "
-                  f"95% CI [{fit.ci95[0]:.3f}, {fit.ci95[1]:.3f}], {'elastic' if fit.is_elastic else 'inelastic'}; "
-                  f"a 1% price cut changes revenue by {fit.revenue_change_pct(-1):+.2f}%")
-    console.print(f"  R2={fit.r_squared:.2f} is low by design (quotes stay within ~{lsd*100:.1f}% of par while demand is noisy; "
-                  f"the data allow R2={expected_r_squared(-1.8, lsd, 0.25):.2f}). The slope is what matters: its CI is "
-                  f"+/-{(fit.ci95[1]-fit.ci95[0])/2:.2f}.")
+            demo = _parse({"id": "RFQ-DEMO", "issue_date": "2023-06-15", "maturity": "2033-06-15", "coupon_rate": 0.0725,
+                           "frequency": 2, "day_count": "ACT_ACT_ICMA", "calendar": "WEEKENDS"})
+            p, q, lsd = engine_rfq(demo, date(2026, 12, 7), seed=2026, n=500, true_elasticity=-1.8)
+            fit = estimate_elasticity(p, q)
+            console.print(f"[bold]Demand elasticity[/bold] (SYNTHETIC DEMO, independent of --data: no rfq.csv/json found; "
+                          f"true -1.80): {fit.elasticity:.3f} 95% CI [{fit.ci95[0]:.3f}, {fit.ci95[1]:.3f}], "
+                          f"{'elastic' if fit.is_elastic else 'inelastic'}; a 1% price cut changes revenue by "
+                          f"{fit.revenue_change_pct(-1):+.2f}%")
+            console.print(f"  R2={fit.r_squared:.2f} is low by design (quotes stay within ~{lsd*100:.1f}% of par while demand "
+                          f"is noisy; the data allow R2={expected_r_squared(-1.8, lsd, 0.25):.2f}). The slope is what matters: "
+                          f"its CI is +/-{(fit.ci95[1]-fit.ci95[0])/2:.2f}.")
+    except BondPXError as exc:
+        console.print(f"[yellow]elasticity skipped:[/yellow] {exc}")
     from .bench.harness import quick_replay
     console.print(f"[bold]Tick replay[/bold]: {quick_replay():,.0f} ticks/s (incremental repricing, 1,000 bonds)")
     console.print(f"results written to {out}/")
+    if not rows:
+        console.print("[red]no bond was priced[/red] (check --settlement, quotes.json and the rejected rows above)")
+        raise typer.Exit(1)
 
 
 @app.command()

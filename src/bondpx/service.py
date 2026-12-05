@@ -19,8 +19,8 @@ _BOOL = {"eom"}
 
 def _read_json(path: Path):
     try:
-        return json.loads(path.read_text())
-    except (OSError, json.JSONDecodeError) as exc:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError, RecursionError) as exc:  # ValueError covers bad JSON and bad UTF-8
         raise ValidationError(f"cannot read {path}: {exc}") from exc
 
 
@@ -31,9 +31,9 @@ def load_termsheets(path: Path) -> tuple[list[TermSheet], list[tuple[str, str]],
     inline_quotes: dict[str, dict] = {}
     if path.suffix.lower() == ".csv":
         try:
-            with path.open(newline="") as fh:
+            with path.open(newline="", encoding="utf-8-sig") as fh:
                 rows = [dict(r) for r in csv.DictReader(fh)]
-        except OSError as exc:
+        except (OSError, ValueError, csv.Error) as exc:
             raise ValidationError(f"cannot read {path}: {exc}") from exc
         for r in rows:
             for k in list(r):
@@ -73,6 +73,25 @@ def load_termsheets(path: Path) -> tuple[list[TermSheet], list[tuple[str, str]],
         except BondPXError as exc:
             bad.append((str(raw.get("id", "?")) if isinstance(raw, dict) else "?", str(exc)))
     return good, bad, inline_quotes
+
+
+def load_rfq(path: Path) -> tuple[list[float], list[float]]:
+    """Read RFQ observations: JSON ``[{"price": p, "quantity": q}, ...]`` or CSV with price,quantity columns."""
+    path = Path(path)
+    if path.suffix.lower() == ".csv":
+        try:
+            with path.open(newline="", encoding="utf-8-sig") as fh:
+                rows = [dict(r) for r in csv.DictReader(fh)]
+        except (OSError, ValueError, csv.Error) as exc:
+            raise ValidationError(f"cannot read {path}: {exc}") from exc
+    else:
+        rows = _read_json(path)
+    if not isinstance(rows, list):
+        raise ValidationError(f"{path}: expected a list of {{price, quantity}} rows")
+    try:
+        return [float(r["price"]) for r in rows], [float(r["quantity"]) for r in rows]
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValidationError(f"{path}: every row needs numeric 'price' and 'quantity' ({exc!r})") from exc
 
 
 def load_quotes(path: Path) -> dict[str, dict]:

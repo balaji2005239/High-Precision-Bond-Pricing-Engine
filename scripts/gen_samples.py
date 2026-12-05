@@ -45,4 +45,14 @@ for t, q in FEATURES:
 (out / "termsheets.json").write_text(json.dumps(ts, indent=2) + "\n")
 (out / "quotes.json").write_text(json.dumps(quotes, indent=2) + "\n")
 (out / "curve.json").write_text(json.dumps(gen_curve(), indent=2) + "\n")
+# Synthetic RFQ sample (priced by the engine); `bondpx run` fits it when rfq.csv is present in the data folder.
+from datetime import date  # noqa: E402
+
+from bondpx.elasticity import engine_rfq  # noqa: E402
+from bondpx.models import parse_termsheet  # noqa: E402
+
+_demo = parse_termsheet({"id": "RFQ-DEMO", "issue_date": "2023-06-15", "maturity": "2033-06-15", "coupon_rate": 0.0725,
+                         "frequency": 2, "day_count": "ACT_ACT_ICMA", "calendar": "WEEKENDS"})
+_p, _q, _ = engine_rfq(_demo, date(2026, 12, 7), seed=2026, n=500, true_elasticity=-1.8)
+(out / "rfq.csv").write_text("price,quantity\n" + "".join(f"{a!r},{b!r}\n" for a, b in zip(_p.tolist(), _q.tolist())))
 print("wrote", out)
