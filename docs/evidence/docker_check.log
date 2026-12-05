@@ -1,0 +1,135 @@
+== docker version
+29.10.1 linux/arm64
+== build
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 922B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12.8-slim-bookworm@sha256:2199a62885a12290dc9c5be3ca0681d367576ab7bf037da120e564723292a2f0
+#2 ...
+
+#3 [auth] library/python:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12.8-slim-bookworm@sha256:2199a62885a12290dc9c5be3ca0681d367576ab7bf037da120e564723292a2f0
+#2 DONE 2.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 101B done
+#4 DONE 0.0s
+
+#5 [1/8] FROM docker.io/library/python:3.12.8-slim-bookworm@sha256:2199a62885a12290dc9c5be3ca0681d367576ab7bf037da120e564723292a2f0
+#5 resolve docker.io/library/python:3.12.8-slim-bookworm@sha256:2199a62885a12290dc9c5be3ca0681d367576ab7bf037da120e564723292a2f0 done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 308.50kB done
+#6 DONE 0.0s
+
+#7 [2/8] RUN pip install --no-cache-dir uv==0.13.8
+#7 CACHED
+
+#8 [3/8] WORKDIR /app
+#8 CACHED
+
+#9 [4/8] COPY pyproject.toml uv.lock .python-version README.md ./
+#9 DONE 0.0s
+
+#10 [5/8] RUN uv sync --frozen --no-dev --extra api --no-install-project
+#10 0.113 Using CPython 3.12.8 interpreter at: /usr/local/bin/python3.12
+#10 0.113 Creating virtual environment at: .venv
+#10 0.514 Downloading pygments (1.2MiB)
+#10 0.515 Downloading pydantic-core (2.0MiB)
+#10 0.516 Downloading numpy (14.6MiB)
+#10 2.533  Downloaded pygments
+#10 2.859  Downloaded pydantic-core
+#10 5.471  Downloaded numpy
+#10 5.471 Prepared 21 packages in 5.35s
+#10 5.550 Installed 21 packages in 78ms
+#10 5.826 Bytecode compiled 1329 files in 275ms
+#10 5.826  + annotated-doc==0.0.7
+#10 5.826  + annotated-types==0.8.0
+#10 5.826  + anyio==4.16.0
+#10 5.826  + click==8.5.1
+#10 5.826  + fastapi==0.165.1
+#10 5.826  + h11==0.16.0
+#10 5.826  + idna==3.21
+#10 5.826  + markdown-it-py==4.3.0
+#10 5.826  + mdurl==0.1.2
+#10 5.826  + numpy==2.5.5
+#10 5.826  + opentelemetry-api==1.45.3
+#10 5.826  + pydantic==2.14.4
+#10 5.826  + pydantic-core==2.50.5
+#10 5.826  + pygments==2.21.0
+#10 5.826  + rich==14.3.4
+#10 5.826  + shellingham==1.5.4
+#10 5.826  + starlette==1.10.0
+#10 5.826  + typer==0.29.3
+#10 5.826  + typing-extensions==4.16.0
+#10 5.826  + typing-inspection==0.4.5
+#10 5.826  + uvicorn==0.55.0
+#10 DONE 6.0s
+
+#11 [6/8] COPY src ./src
+#11 DONE 0.0s
+
+#12 [7/8] COPY data ./data
+#12 DONE 0.0s
+
+#13 [8/8] RUN uv sync --frozen --no-dev --extra api
+#13 0.083    Building bondpx @ file:///app
+#13 1.330       Built bondpx @ file:///app
+#13 1.331 Prepared 1 package in 1.24s
+#13 1.332 Installed 1 package in 0.62ms
+#13 1.370 Bytecode compiled 1329 files in 37ms
+#13 1.370  + bondpx==1.0.0 (from file:///app)
+#13 DONE 1.4s
+
+#14 exporting to image
+#14 exporting layers
+#14 exporting layers 2.0s done
+#14 exporting manifest sha256:bf7c2e224c4a9995e1b3e583d87018c9f702d1363bd79f826a7779e6ccf8b2df done
+#14 exporting config sha256:ab5feb6c011489ecb66782ec89765446618906c892b13a1dea6ba96a16c9126a done
+#14 exporting attestation manifest sha256:6d6b04ea52b6dd4343eefeecf58bc2592294bd62aa6844a40c6ecb3aba2e12db done
+#14 exporting manifest list sha256:2af8b481ad31686b3702b2c318d4e65defc13a8e600af55c48063d860a96360a done
+#14 naming to docker.io/library/bondpx:latest done
+#14 unpacking to docker.io/library/bondpx:latest
+#14 unpacking to docker.io/library/bondpx:latest 0.7s done
+#14 DONE 2.7s
+build exit: 0
+== run
+┡━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━┩
+│ BOND00000 │  54.8880 │  0.0000 │  6.6540 │   8.869 │     82.96 │ 0.04868 │ -0.590 │    -72.4 │
+│ BOND00001 │  92.3512 │  0.0000 │ 13.6420 │   0.548 │      0.78 │ 0.00506 │ -0.075 │    654.3 │
+│ BOND00002 │ 112.7846 │  4.2658 │  5.7000 │   3.613 │     17.95 │ 0.04228 │ -0.206 │   -138.3 │
+│ BOND00003 │  98.6105 │  3.2795 │ 11.1960 │   0.572 │      0.84 │ 0.00582 │ -0.064 │    429.8 │
+│ BOND00004 │  99.9212 │  0.1750 │  5.3090 │   1.329 │      1.92 │ 0.01330 │ -0.071 │   -121.0 │
+│ BOND00005 │  17.2066 │  0.0000 │  6.8510 │  25.615 │    658.24 │ 0.04407 │ -1.755 │    -55.6 │
+│ BOND00006 │  26.7221 │  0.0000 │ 13.9920 │   9.377 │     88.70 │ 0.02506 │ -1.312 │    662.0 │
+│ BOND00007 │ 124.9384 │  2.5750 │  6.4890 │   9.120 │    118.85 │ 0.11629 │ -0.592 │    -93.3 │
+│ BOND00008 │  70.9343 │  1.0442 │ 10.5980 │   6.086 │     46.70 │ 0.04380 │ -0.645 │    315.3 │
+│ BOND00009 │ 116.7340 │  3.0333 │  8.8620 │   9.776 │    165.11 │ 0.11709 │ -0.866 │    145.2 │
+│ BOND00010 │  94.2636 │  3.1167 │  8.8050 │  10.077 │    176.00 │ 0.09813 │ -0.887 │    126.0 │
+│ BOND00011 │  99.5670 │  0.2034 │  9.2020 │   0.451 │      0.42 │ 0.00449 │ -0.041 │    275.6 │
+└───────────┴──────────┴─────────┴─────────┴─────────┴───────────┴─────────┴────────┴──────────┘
+Batch engine repriced the same 37 bonds: max |difference| vs per-bond engine = 7.8e-13
+note 2 bond(s): calendar IN: holidays are verified for 2026 only; payment dates in 2027, 2028, 2029, 2030 are adjusted for 
+weekends only (each listed in results.json)
+rejected BAD-MATURITY-BEFORE-ISSUE: invalid term sheet 'BAD-MATURITY-BEFORE-ISSUE': <root>: Value error, maturity must be 
+after issue_date
+Demand elasticity (synthetic RFQs priced by the engine, true -1.80): -1.814 95% CI [-2.504, -1.125], elastic; a 1% price cut 
+changes revenue by +0.82%
+  R2=0.05 is low by design (quotes stay within ~3.2% of par while demand is noisy; the data allow R2=0.05). The slope is what
+matters: its CI is +/-0.69.
+Tick replay: 679,453 ticks/s (incremental repricing, 1,000 bonds)
+results written to out/
+run exit: 0
+== tests inside image (dev deps not installed; smoke only)
+   Building bondpx @ file:///app
+      Built bondpx @ file:///app
+Uninstalled 1 package in 0.78ms
+Installed 1 package in 0.43ms
+Bytecode compiled 1329 files in 41ms
+import ok bondpx 3.12.8
