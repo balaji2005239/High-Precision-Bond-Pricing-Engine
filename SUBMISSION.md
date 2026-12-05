@@ -2,7 +2,7 @@
 Candidate Name: P Balaji Subramanian  
 Institution & Roll Identifier: VIT Vellore | 23BDS0271  
 GitHub Repository Link: https://github.com/balaji2005239/High-Precision-Bond-Pricing-Engine  
-Target Commit Hash: 7ce10980f220e23cf8ff90bd17647eb1c1e44f38
+Target Commit Hash: 334e7d461266e323b63867427e0f2b2e3a7e1957
 
 ## 1. Problem Definition
 Given a term sheet (coupon, frequency, day count, calendar, business-day rule, stub, amortisation), a settlement date and a quote (yield, clean, dirty or Z-spread), return clean/dirty price, accrued, yield, duration, convexity, DV01, yield elasticity and Z-spread: deterministically, for a whole book, at high throughput. Also price elasticity of demand from RFQ data, and tick replay with incremental repricing.
