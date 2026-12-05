@@ -20,7 +20,7 @@ Write-up (800 words max): [`SUBMISSION.md`](SUBMISSION.md).
 | Tick replay | 2.9-3.5M ticks/s; one tick takes 3.7 us (p50) and 4.9 us (p99) |
 | Worst case (30-year monthly bonds) | 1.05M bonds/s, 368M discounted flows/s |
 | Memory | 551 MiB for 100k bonds; a hostile 100-year bond gets a typed `CapacityError` or is priced in slices |
-| Correctness | 259 tests pass with warnings as errors, 94% coverage, 11 Hypothesis invariants, byte-identical output |
+| Correctness | 359 tests pass with warnings as errors, 94% coverage, 11 invariants (I1-I11), byte-identical output |
 | Reproducible | `make run` in about 10 s; Docker image built and run from the lockfile |
 
 Measured on macOS arm64, one process, against QuantLib's Python API (not its C++ core). Full tables, environment and caveats: [Results](#results). How it works: [Architecture](#architecture-and-execution-flow). Why it is built this way: [Design decisions](#design-decisions-and-trade-offs).
@@ -39,7 +39,7 @@ comes from the committed `uv.lock`; `make run` installs no dev tools. Or with Do
 
 | Command | What it does |
 |---|---|
-| `make test` | 259 tests: unit, QuantLib parity, Hypothesis property tests, adversarial inputs |
+| `make test` | 359 tests: unit, QuantLib parity, Hypothesis property tests, adversarial inputs |
 | `make bench-ql` | same bonds through QuantLib and bondpx, 3 full runs: speed per stage (median, 95% CI, run-to-run spread) and price agreement, writes `bench/ql_comparison.json` |
 | `make bench` | 100k-bond throughput (median and 95% CI per stage), worst-case book, peak memory, 2M-tick replay under uniform/skewed/bursty streams with single-tick latency; writes `bench/results.json` with the environment |
 | `make ui` | web UI at http://127.0.0.1:8000 (bond form, risk numbers, price-yield chart, cash flows) and the API: `POST /price`, `POST /analyze`, `GET /health` |
@@ -106,7 +106,7 @@ INPUTS (JSON or CSV)
 | HTTP API + web UI (make ui): /price and /analyze, engines.scalar       |
 +------------------------------------------------------------------------+
 
-VERIFIED BY: 259 tests, 94% coverage | Hypothesis invariants I1-I11 |
+VERIFIED BY: 359 tests, 94% coverage | Hypothesis invariants I1-I11 |
              QuantLib parity | adversarial inputs | byte-identical output |
              Docker check
 ```
@@ -204,8 +204,9 @@ This compares QuantLib's per-bond Python API with a vectorised numpy batch engin
 
 | Check | Result |
 |---|---|
-| Test suite | 259 tests pass with warnings as errors; 94% line coverage; ruff and mypy clean |
-| Invariants (Hypothesis, random term sheets) | dirty = clean + accrued; price-yield round trip; strictly decreasing and convex in yield; unique yield or typed error; par bond at par on coupon dates; analytic risk equals finite differences; byte-identical output across processes; batch engine equals scalar engine |
+| Test suite | 359 tests pass with warnings as errors; 94% line coverage; ruff and mypy clean |
+| Invariants I1-I11 (mostly Hypothesis on random term sheets) | I1 dirty = clean + accrued; I2 price-yield round trip; I3 strictly decreasing and convex in yield; I4 accrued within bounds; I5 principal sums to face; I6 payment dates are business days; I7 unique yield or typed error; I8 par bond at par on coupon dates; I9 analytic risk equals finite differences; I10 byte-identical output across processes; I11 batch engine equals scalar engine. Where each lives: `tests/test_invariants.py` (I1-I4, I7-I10), `tests/test_schedule.py` (I5, I6), `tests/test_engines.py` (I11) |
+| Precision | 50 seeded bonds repriced in 60-digit `Decimal` arithmetic (`tests/test_high_precision.py`): float64 price within 8e-15 relative, yield recovered from the exact price within 9e-13 |
 | Parity | QuantLib on random bonds across day counts, frequencies and business-day rules; Excel PRICE/YIELD reference values |
 | Adversarial inputs | NaN/inf, bad dates and encodings, negative face, price <= 0, hostile files and books: typed errors, never NaN or a traceback |
 | Determinism | same input gives byte-identical results.json/csv across processes, locales and time zones |
@@ -246,7 +247,7 @@ Day-count and business-day names are exact tokens (e.g. `ACT_ACT_ICMA`, `FOLLOWI
 * Calendar `IN` carries the 15 weekday NSE equity-segment holidays of **2026 only**, checked against NSE circular NSE/CMTR/71775 (12 Dec 2025). Other years behave like `WEEKENDS`, and every result whose payments fall in such a year carries a `warnings` note saying so (CLI, JSON/CSV, API, UI); later one-off closures and debt-segment/RBI-only holidays are not included.
 * The shipped RFQ sample is synthetic and seeded; its prices come from the pricing engine. R2 is low by
   design (quotes stay near par, demand is noisy); tests check the slope's 95% CI covers the truth ~95% of
-  the time. Nothing is claimed about real markets.
+  the time. It is a method demo on synthetic data, not a market finding, and it is not causal: price and quantity are jointly determined. Nothing is claimed about real markets.
 * Fixed-rate, bullet or scheduled-amortising bonds only; no callable/putable/floating (see SUBMISSION.md).
 * Benchmarks are one process on one laptop, against QuantLib's Python API rather than its C++ core.
 * The Docker image was built and run on Apple Silicon (arm64, Docker 29.10.1) on 2026-12-05, after the final code changes; `scripts/docker_check.sh` writes its log to `docs/evidence/docker_check.log` (committed). Not tested on amd64.
