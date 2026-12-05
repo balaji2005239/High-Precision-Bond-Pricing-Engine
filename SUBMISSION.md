@@ -9,7 +9,7 @@ Given a term sheet (coupon, frequency, day count, calendar, business-day rule, s
 
 ## 2. Solution Approach with usecase
 A desk prices a book against quotes and watches it tick:
-1. Supply term sheets, quotes and optional curve and RFQ files (JSON/CSV),.
+1. Supply term sheets, quotes and optional curve and RFQ files (JSON/CSV).
 2. `make run` validates every row; a bad row is rejected alone with a field-named error.
 3. Each bond gets prices, accrued, yield, risk, Z-spread and warnings.
 4. Ticks reprice only the bonds that changed.
@@ -17,7 +17,7 @@ A desk prices a book against quotes and watches it tick:
 Trade-off: `scheduled` discounting (default; a holiday-shifted payment does not disturb later periods, as SEBI requires) versus `payment` (QuantLib's). `payment` exists for parity checks.
 
 ## 3. User Interface Design
-`make ui`: Single-page UI: enter a bond and a yield or price; see prices, risk, remaining cash flows and a price-yield chart. `make run` is the batch CLI; `/price` and `/analyze` are the HTTP API.
+`make ui` serves a UI: enter a bond and a yield or price; see prices, risk, remaining cash flows and a price-yield chart. `make run` is the batch CLI; `/price` and `/analyze` are the HTTP API.
 
 ## 4. System Architecture & Technical Approach
 Model: dirty = sum CF_k (1+y/f)^-e_k, with e_k the cumulative day-count year fractions (ACT/ACT ICMA: exactly 1 per period); clean = dirty - accrued. For positive flows price is strictly decreasing and convex in y, so the yield is unique: Newton on ln(price) inside a bisection bracket, verified by repricing.
