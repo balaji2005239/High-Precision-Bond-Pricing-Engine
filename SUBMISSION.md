@@ -2,7 +2,7 @@
 Candidate Name: P Balaji Subramanian  
 Institution & Roll Identifier: VIT Vellore | 23BDS0271  
 GitHub Repository Link: https://github.com/balaji2005239/High-Precision-Bond-Pricing-Engine  
-Target Commit Hash: [SHA]
+Target Commit Hash: <b4946fb6c46bb9e8b9bdc99f337cdc5f429b7355>
 
 ## 1. Problem Definition
 Given a term sheet (coupon, frequency, day count, calendar, business-day rule, stub, amortisation),
