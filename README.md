@@ -9,6 +9,22 @@ incremental repricing. Same inputs always produce byte-identical outputs.
 **Yubi Engineering Campus Challenge, Problem 1: High-Precision Bond Pricing Engine.**
 Write-up (800 words max): [`SUBMISSION.md`](SUBMISSION.md). Questions and live-change guide: [`docs/DEFENSE.md`](docs/DEFENSE.md), [`docs/CHANGE_MAP.md`](docs/CHANGE_MAP.md).
 
+## Results at a glance
+
+| Metric | Result |
+|---|---|
+| Accuracy against QuantLib | 9,980 of 10,000 bonds agree to 1e-8 (the other 20 are explained, and 204 more QuantLib cannot price) |
+| Batch pricing | 4.93M bonds/s on a 100,000-bond book; 9.4-9.7x QuantLib's per-bond API |
+| Yield solving | 288k bonds/s; 4.1x QuantLib; round-trip error 2.7e-15 |
+| Cash-flow setup | 175k bonds/s (0.57 s per 100k); 1.2x QuantLib, 1.5x end to end |
+| Tick replay | 2.9-3.5M ticks/s; one tick takes 3.7 us (p50) and 4.9 us (p99) |
+| Worst case (30-year monthly bonds) | 1.05M bonds/s, 368M discounted flows/s |
+| Memory | 551 MiB for 100k bonds; a hostile 100-year bond gets a typed `CapacityError` or is priced in slices |
+| Correctness | 258 tests pass with warnings as errors, 94% coverage, 11 Hypothesis invariants, byte-identical output |
+| Reproducible | `make run` in about 10 s; Docker image built and run from the lockfile |
+
+Measured on macOS arm64, one process, against QuantLib's Python API (not its C++ core). Full tables, environment and caveats: [Results](#results). How it works: [Architecture](#architecture-and-execution-flow). Why it is built this way: [Design decisions](#design-decisions-and-trade-offs).
+
 ## Run it (one command, ~10 s after install)
 
 ```bash
@@ -33,68 +49,62 @@ comes from the committed `uv.lock`; `make run` installs no dev tools. Or with Do
 
 ```text
 INPUTS (JSON or CSV)
-+-------------+  +----------+  +------------------+  +-----------------+
-| termsheets  |  |  quotes  |  | curve (optional) |  | rfq (optional)  |
-+------+------+  +----+-----+  +---------+--------+  +--------+--------+
-       |              |                  |                    |
-       +--------------+---------+--------+--------------------+
-                                |
-                                v
++------------+  +----------+  +------------------+  +-----------------+
+| termsheets |  |  quotes  |  | curve (optional) |  | rfq (optional)  |
++-----+------+  +----+-----+  +---------+--------+  +--------+--------+
+      |              |                  |                    |
+      +--------------+--------+---------+--------------------+
+                              |
+                              v
 +------------------------------------------------------------------------+
 | models + service                                                       |
 | pydantic validation, JSON/CSV loaders, one typed error per rejected    |
 | row (a bad row never stops the book)                                   |
-+-----------------------------------+------------------------------------+
-                                    |
-                                    v
-COMPILATION: the only place dates are touched
-+-------+     +----------+     +----------+
-| dates |---->| daycount |---->| schedule |
-+-------+     +----------+     +----+-----+
-                                    |  backward roll, stubs, EOM, holidays
-                  +-----------------+-----------------+
-                  |                                   |
-                  v                                   v
-         +-----------------+                +-------------------+
-         |  core.compile   |                |  core.vcompile    |
-         |  scalar oracle  |<-- checked ----|  numpy int64 days |
-         +--------+--------+    against     |  whole books      |
-                  |                         +---------+---------+
-                  +------------------+----------------+
-                                     v
 +------------------------------------------------------------------------+
-| CashflowBlock (one bond) / BatchBook (N bonds, rows bucketed by length,|
-| 1 GiB guard): flat float64 arrays. No dates exist beyond this point.   |
-+-----------------------------------+------------------------------------+
+                 |                                     |
+     ONE BOND (reference path)              WHOLE BOOK (fast path)
+                 v                                     v
++--------------------------------+  +------------------------------------+
+| schedule: backward roll,       |  | core.vcompile: numpy int64 date    |
+| stubs, EOM, holidays           |  | math with its own roll (uses       |
+| (uses dates, daycount)         |  | dates.calendar, daycount); falls   |
+|                                |  | back to core.compile, tested       |
+|                                |  | equal to it (I11)                  |
++--------------------------------+  +------------------------------------+
+                 |                                     |
+                 v                                     v
++--------------------------------+  +------------------------------------+
+| core.compile (scalar oracle)   |  | BatchBook: N bonds as flat         |
+| -> CashflowBlock: flat float64 |  | float64 arrays, rows bucketed by   |
+| arrays, one bond               |  | schedule length, 1 GiB guard       |
++--------------------------------+  +------------------------------------+
+                 |                                     |
+                 v                                     v
++--------------------------------+  +------------------------------------+
+| core.pricing/solver/risk/curve |  | engines.batch: the same maths on   |
+| dirty = sum CF_k (1+y/f)^-e_k; |  | N x length arrays: price from      |
+| Newton on ln(price), bracket;  |  | yield, yield from price, durations |
+| every yield is repriced        |  |                                    |
++--------------------------------+  +------------------------------------+
+                 |                                     |
+                 v                                     v
++--------------------------------+  +------------------------------------+
+| engines.scalar                 |  | engines.replay: incremental        |
+| reference engine, one bond     |  | ticks on a BatchBook, last         |
+| at a time                      |  | write wins                         |
++--------------------------------+  +------------------------------------+
+                 |                                     |
+                 +-------------------------------------+
                                     |
                                     v
-PRICING CORE (arrays only)
-+--------------+  +---------------+  +-------------+  +--------------+
-| core.pricing |  | core.solver   |  | core.risk   |  | core.curve   |
-| dirty =      |  | Newton on     |  | duration    |  | zero curve   |
-| sum CF_k     |  | ln(price) in  |  | convexity   |  | Z-spread     |
-| (1+y/f)^-e_k |  | a bisection   |  | DV01        |  |              |
-|              |  | bracket,      |  | elasticity  |  |              |
-|              |  | repriced      |  |             |  |              |
-+------+-------+  +-------+-------+  +------+------+  +------+-------+
-       +------------------+-----------------+----------------+
-                                |
-                                v
-ENGINES
-+------------------+  +------------------------+  +----------------------+
-| engines.scalar   |  | engines.batch          |  | engines.replay       |
-| reference, one   |  | numpy, whole book,     |  | incremental ticks,   |
-| bond at a time   |  | length-bucketed rows   |  | last write wins      |
-+--------+---------+  +-----------+------------+  +-----------+----------+
-         +------------------------+----------------------------+
-                                  |
-                                  v
-INTERFACES AND OUTPUT
-+-----------+  +-------------------+  +------------------+  +------------------+
-| CLI       |  | HTTP API + web UI |  | elasticity       |  | results          |
-| make run  |  | make ui           |  | log-log OLS,     |  | out/results.json |
-|           |  | /price /analyze   |  | 95% CI from RFQs |  | out/results.csv  |
-+-----------+  +-------------------+  +------------------+  +------------------+
++------------------------------------------------------------------------+
+| INTERFACES AND OUTPUT                                                  |
+| CLI (make run): service prices each bond with engines.scalar, then     |
+|   cross-checks the book with engines.batch; fits elasticity on the     |
+|   rfq file (own module, log-log OLS, 95% CI); times tick replay;       |
+|   writes out/results.json and out/results.csv                          |
+| HTTP API + web UI (make ui): /price and /analyze, engines.scalar       |
++------------------------------------------------------------------------+
 
 VERIFIED BY: 258 tests, 94% coverage | Hypothesis invariants I1-I11 |
              QuantLib parity | adversarial inputs | byte-identical output |
