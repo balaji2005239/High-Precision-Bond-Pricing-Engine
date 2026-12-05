@@ -1,41 +1,41 @@
 {
   "environment": {
-    "python": "3.12.16",
+    "python": "3.12.13",
     "numpy": "2.5.5",
-    "platform": "Linux-6.8.0-149-generic-aarch64-with-glibc2.35",
-    "machine": "aarch64",
-    "processor": "aarch64"
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm"
   },
   "bonds_priced": 100000,
-  "compile_cashflows_seconds": 0.618,
+  "compile_cashflows_seconds": 0.571,
   "compile_bonds_per_sec": {
-    "median": 161811,
+    "median": 175039,
     "ci95": [
-      158577,
-      161853
+      149746,
+      175141
     ],
     "trials": 5,
-    "cv_pct": 0.8
+    "cv_pct": 5.9
   },
   "batch_price_from_yield": {
-    "bonds_per_sec": 4296059,
-    "median": 4296059,
+    "bonds_per_sec": 4930551,
+    "median": 4930551,
     "ci95": [
-      4277341,
-      4321689
+      4894688,
+      4990132
     ],
     "trials": 20,
-    "cv_pct": 1.1
+    "cv_pct": 3.6
   },
   "batch_yield_from_price": {
-    "bonds_per_sec": 226551,
-    "median": 226551,
+    "bonds_per_sec": 287652,
+    "median": 287652,
     "ci95": [
-      226332,
-      226737
+      283816,
+      289654
     ],
     "trials": 10,
-    "cv_pct": 0.1,
+    "cv_pct": 1.5,
     "round_trip_max_abs_yield_error": 2.6506574712925612e-15
   },
   "memory": {
@@ -47,93 +47,93 @@
     "flows_per_bond": 350,
     "book_mib": 106.8,
     "compile_bonds_per_sec": {
-      "median": 45195,
+      "median": 47508,
       "ci95": [
-        45047,
-        45311
+        47473,
+        48127
       ],
       "trials": 3,
-      "cv_pct": 0.2
+      "cv_pct": 0.6
     },
     "price_from_yield_bonds_per_sec": {
-      "median": 931127,
+      "median": 1052060,
       "ci95": [
-        912197,
-        948877
+        1032909,
+        1096682
       ],
       "trials": 10,
-      "cv_pct": 1.9
+      "cv_pct": 3.2
     },
     "yield_from_price_bonds_per_sec": {
-      "median": 66460,
+      "median": 94549,
       "ci95": [
-        61010,
-        67672
+        94239,
+        95566
       ],
       "trials": 5,
-      "cv_pct": 4.5
+      "cv_pct": 0.5
     },
-    "flows_per_sec_price": 325889604
+    "flows_per_sec_price": 368212722
   },
-  "scalar_full_pipeline_bonds_per_sec": 16096,
+  "scalar_full_pipeline_bonds_per_sec": 13713,
   "tick_replay": {
     "uniform": {
       "ticks": 2000000,
-      "ticks_per_sec": 2468400,
+      "ticks_per_sec": 2896552,
       "batches": 2000,
       "batch_of_1000_latency_us": {
-        "p50": 401.15,
-        "p99": 486.09,
-        "p99.9": 686.8,
-        "max": 873.0
+        "p50": 344.04,
+        "p99": 379.55,
+        "p99.9": 405.63,
+        "max": 546.2
       },
       "single_tick_latency_us": {
-        "p50": 4.08,
-        "p99": 5.54,
-        "p99.9": 11.88,
-        "max": 39.6
+        "p50": 3.75,
+        "p99": 4.88,
+        "p99.9": 9.33,
+        "max": 28.1
       }
     },
     "skewed": {
       "ticks": 2000000,
-      "ticks_per_sec": 3149303,
+      "ticks_per_sec": 3529484,
       "batches": 2000,
       "batch_of_1000_latency_us": {
-        "p50": 316.21,
-        "p99": 357.34,
-        "p99.9": 434.22,
-        "max": 487.1
+        "p50": 282.96,
+        "p99": 310.55,
+        "p99.9": 324.04,
+        "max": 386.5
       },
       "single_tick_latency_us": {
-        "p50": 3.92,
-        "p99": 5.29,
-        "p99.9": 9.83,
-        "max": 33.5
+        "p50": 3.67,
+        "p99": 4.67,
+        "p99.9": 10.71,
+        "max": 26.1
       }
     },
     "bursty": {
       "ticks": 2000000,
-      "ticks_per_sec": 3011600,
+      "ticks_per_sec": 3370723,
       "batches": 1653,
       "burst_batch_latency_us": {
-        "p50": 3729.42,
-        "p99": 5931.42,
-        "p99.9": 6063.62,
-        "max": 6085.1,
+        "p50": 3327.5,
+        "p99": 5454.77,
+        "p99.9": 5568.16,
+        "max": 5578.9,
         "batches": 155
       },
       "quiet_batch_latency_us": {
-        "p50": 51.27,
-        "p99": 86.76,
-        "p99.9": 121.21,
-        "max": 914.7,
+        "p50": 46.08,
+        "p99": 77.0,
+        "p99.9": 99.71,
+        "max": 867.1,
         "batches": 1498
       },
       "single_tick_latency_us": {
-        "p50": 4.12,
-        "p99": 5.46,
-        "p99.9": 11.29,
-        "max": 34.7
+        "p50": 3.75,
+        "p99": 4.88,
+        "p99.9": 13.0,
+        "max": 24.7
       }
     },
     "note": "Uniform: every bond equally likely. Skewed: Zipf activity, a few hot bonds take most ticks. Bursty: quiet batches of 1-20 ticks and bursts of 5k-20k. Replayed state equals a full reprice bit for bit in any batching (tests/test_replay.py)."

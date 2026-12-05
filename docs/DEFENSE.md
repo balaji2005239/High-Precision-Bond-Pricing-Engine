@@ -1,6 +1,6 @@
 # Defense sheet: likely questions and straight answers
 
-Numbers are from `bench/*.json` (aarch64 Linux VM, Python 3.12, one process) and the test suite (258 tests,
+Numbers are from `bench/*.json` (Apple Silicon Mac, macOS arm64, Python 3.12.13, one process) and the test suite (258 tests,
 94% line coverage). Where something is a choice or a limit, the answer says so; say the same in the room.
 
 ## A. The 60-second pitch
@@ -110,22 +110,22 @@ was caught.
 
 ## E. Performance
 **Q. Numbers?** Medians of repeated trials with a seeded bootstrap 95% CI (`bench/stats.py`). 100k bonds:
-compile 0.62 s, price from yield 4.3M bonds/s, yield from price 227k bonds/s. Worst-case book
-(20k 30-year monthly bonds, 350 flows each): about 930k bonds/s, i.e. about 325M discounted flows per second.
-Against QuantLib's Python API on the same 10,000 bonds, three full runs: setup 1.4x faster, pricing 10-13x,
-yield solving 4.7-5.9x, end to end 1.7x.
+compile 0.57 s, price from yield 4.9M bonds/s, yield from price 288k bonds/s. Worst-case book
+(20k 30-year monthly bonds, 350 flows each): about 1.05M bonds/s, i.e. about 368M discounted flows per second.
+Against QuantLib's Python API on the same 10,000 bonds, three full runs: setup 1.2x faster, pricing 9.4-9.7x,
+yield solving 4.1x, end to end 1.5x.
 
-**Q. Why ranges, not one number with a CI?** Each run's CI covers noise inside that run. Across runs on this VM
-the pricing speedup moved between 10x and 14x, outside the single-run CIs, because both sides finish in
-milliseconds. So `bench-ql` runs the whole comparison three times and reports the spread; I quote the range.
+**Q. Why ranges, not one number with a CI?** Each run's CI covers noise inside that run. Across runs on the
+earlier Linux VM the pricing speedup moved between 10x and 14x, outside the single-run CIs, because both sides
+finish in milliseconds; on the Mac it was tighter (9.4-9.7x). So `bench-ql` runs the whole comparison three times and reports the spread; I quote the range.
 
 **Q. Is that a fair comparison?** It is QuantLib's per-bond Python API against a vectorised numpy engine, not
-its C++ core and not a batched QuantLib. Say that first. Sandbox VM, one process, not tuned hardware.
+its C++ core and not a batched QuantLib. Say that first. A laptop, one process, not tuned hardware.
 
 **Q. Biggest single speed-up?** Padding. A book is padded to its longest schedule: 361 slots for 34 real flows
 on average, so 91% of the multiply-and-exp work was on zeros. The clue was the worst-case benchmark pricing as
 fast as the normal book. Grouping rows by real length (`BatchBook.buckets`, computed once per book) took
-pricing from 849k to about 4.3M bonds/s; a test checks the result equals the plain full-width formula to 4e-15.
+pricing from 849k (Linux VM, before) to about 4.3M (VM) / 4.9M (Mac) bonds/s; a test checks the result equals the plain full-width formula to 4e-15.
 
 **Q. Where was it slow, what did you do?** My first setup path (pure-Python dates) was 4x slower than QuantLib.
 The comparison exposed it. I rewrote it as numpy integer-date arithmetic (`core/vcompile.py`), kept the scalar
@@ -136,11 +136,11 @@ parallel timing of 78k bonds/s was a cache artefact (forked workers inherited th
 **Q. What breaks at 10x (1M bonds), or with a hostile book?** Memory, not time. Batch arrays are N x longest
 schedule x 16 bytes, so one 100-year monthly bond (877 remaining flows) lifts a 100k book from 0.55 GB to 2.7 GB.
 A book over the 1 GiB budget is refused with a typed `CapacityError` naming the size. `iter_books` groups bonds
-by schedule length into slices under the budget; on that book it takes 0.83 s and +568 MiB versus 3.0 s and
+by schedule length into slices under the budget; on that book (measured on the Linux VM) it takes 0.83 s and +568 MiB versus 3.0 s and
 +2.7 GB unsliced. Be precise: the budget bounds the stored arrays per slice; temporaries during compile and
 pricing make the working peak about 2-3x the budget. Cash flows are bit-identical to the unsliced book; prices
 agree to about 3e-16 relative (numpy sums rows of a different padded width in a different order). At 1M bonds
-setup is linear (about 0.7 s per 100k), so roughly 7 s, not measured.
+setup is linear (about 0.57 s per 100k), so roughly 6 s, not measured.
 
 **Q. Why not Rust/numba?** Numba was an unused optional extra; I removed it rather than ship dependencies the
 project does not use. Python plus numpy meets the throughput needed and keeps the oracle readable.
@@ -155,8 +155,8 @@ the time and narrows like 1/sqrt(n).
 
 **Q. Tick replay?** Only the bonds that ticked are repriced, from pre-compiled arrays. Three workloads
 (`tick_stream`): uniform; skewed (Zipf: the top 1% of bonds take most ticks, so a batch repeats the same bond
-many times); bursty (quiet batches of 1-20 ticks with bursts of 5k-20k). Throughput 2.5-3.1M ticks/s. A lone
-tick: 4.1 us p50, 5.5 us p99, about 12 us p99.9. A burst of 5k-20k ticks: about 3.7 ms p50, 5.9 ms p99.
+many times); bursty (quiet batches of 1-20 ticks with bursts of 5k-20k). Throughput 2.9-3.5M ticks/s. A lone
+tick: 3.7 us p50, 4.9 us p99, about 13 us p99.9. A burst of 5k-20k ticks: about 3.3 ms p50, 5.5 ms p99.
 
 **Q. Did your earlier replay numbers hold up?** No, and say so. I used to report "1.3 us per tick": that was a
 batch of 1,000 divided by 1,000, i.e. amortised throughput, not latency. Measured properly a single tick took
