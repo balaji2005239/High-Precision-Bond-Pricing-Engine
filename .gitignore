@@ -13,3 +13,4 @@ outputs/*
 out/
 .coverage
 .DS_Store
+.tools/

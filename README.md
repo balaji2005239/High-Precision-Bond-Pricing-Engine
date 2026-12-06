@@ -34,7 +34,7 @@ make run DATA=path/to/folder SETTLEMENT=2026-12-07   # your own folder: termshee
                                # settlement is one date for the whole book: pass the SETTLEMENT your data needs (bonds issued after / maturing before it are rejected)
 ```
 
-Needs [uv](https://docs.astral.sh/uv/) only. Everything else (Python 3.12, exact dependency versions)
+Needs `make` and `python3` only. If [uv](https://docs.astral.sh/uv/) is missing, `make run` first installs a pinned copy into `.tools/` (the CI job `fresh-machine` runs exactly that). Everything else (Python 3.12, exact dependency versions)
 comes from the committed `uv.lock`; `make run` installs no dev tools. Or with Docker: `docker build -t bondpx . && docker run --rm bondpx` (UI: `docker run --rm -p 8000:8000 bondpx bondpx serve --host 0.0.0.0`).
 
 | Command | What it does |

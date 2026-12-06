@@ -3,12 +3,18 @@ DATA ?= data/samples
 SETTLEMENT ?= 2026-12-07
 UV ?= uv
 
+# Fresh machine without uv: install a pinned copy into ./.tools (needs python3 with venv) and use that.
+ifeq ($(shell command -v $(UV) 2>/dev/null),)
+override UV := .tools/bin/uv
+BOOTSTRAP := .tools/bin/uv
+endif
+
 .PHONY: run test bench bench-ql api ui lint sync clean docker
 
-sync:
+sync: $(BOOTSTRAP)
 	$(UV) sync --frozen --group dev --extra api
 
-run:
+run: $(BOOTSTRAP)
 	$(UV) run --frozen --no-dev --extra api bondpx run --data $(DATA) --settlement $(SETTLEMENT)
 
 test: sync
@@ -31,4 +37,8 @@ docker:
 	docker build -t bondpx . && docker run --rm bondpx
 
 clean:
-	rm -rf out .pytest_cache .hypothesis .ruff_cache .coverage
+	rm -rf out .tools .pytest_cache .hypothesis .ruff_cache .coverage
+
+.tools/bin/uv:
+	python3 -m venv .tools
+	.tools/bin/pip install --quiet uv==0.13.8

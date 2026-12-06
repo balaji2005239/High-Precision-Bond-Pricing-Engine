@@ -15,3 +15,15 @@ jobs:
       - run: uv run --frozen mypy src
       - run: uv run --frozen pytest -W error --cov=bondpx
       - run: uv run --frozen bondpx run --data data/samples
+  docker-amd64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t bondpx .
+      - run: docker run --rm bondpx
+  fresh-machine:
+    # No uv on PATH: `make run` must install its own pinned copy and still finish well under 3 minutes.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: time make run UV=uv-not-installed
