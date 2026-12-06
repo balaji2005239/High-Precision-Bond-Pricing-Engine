@@ -250,6 +250,6 @@ Day-count, business-day and calendar names accept common market spellings, ignor
   the time. It is a method demo on synthetic data, not a market finding, and it is not causal: price and quantity are jointly determined. Nothing is claimed about real markets.
 * Fixed-rate, bullet or scheduled-amortising bonds only; no callable/putable/floating (see SUBMISSION.md).
 * Benchmarks are one process on one laptop, against QuantLib's Python API rather than its C++ core.
-* The Docker image was built and run on Apple Silicon (arm64, Docker 29.10.1) on 2026-12-05, after the final code changes; `scripts/docker_check.sh` writes its log to `docs/evidence/docker_check.log` (committed). Not tested on amd64.
+* The Docker image was built and run on Apple Silicon (arm64, Docker 29.10.1) on 2026-12-05, after the final code changes; `scripts/docker_check.sh` writes its log to `docs/evidence/docker_check.log` (committed). The CI job `docker-amd64` (GitHub Actions, ubuntu-24.04, amd64) builds the same image and runs it, and the job passed on commit b416d00.
 
 `SUBMISSION.md` names the submitted commit in its header. A file cannot contain its own hash, so that hash is the commit just before the final one; the final commit changes only that header line.
